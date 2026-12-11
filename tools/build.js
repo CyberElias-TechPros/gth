@@ -69,19 +69,10 @@ const ADSENSE = {
   client: 'ca-pub-9117572925263537',
   // Google's certification authority ID for ads.txt — the same for every publisher
   tagId: 'f08c47fec0942fa0',
-  // Ad slots from the AdSense dashboard (Ads → By ad unit).
-  // Replace these placeholders with the real 10-digit slot IDs from your
-  // AdSense account; until then the <ins> tags are left out of the pages so
-  // no broken requests are made. Auto ads still fill inventory once enabled
-  // in the dashboard.
-  slots: {
-    inArticle: '0000000001', // placeholder — replace with your in-article slot
-    inFeed: '0000000002' // placeholder — replace with your in-feed slot
-  },
-  // A slot is "live" only once it is a real, account-issued ID.
-  isLiveSlot(slot) {
-    return /^\d{10}$/.test(String(slot)) && !/^0+[12]$/.test(String(slot));
-  }
+  // The site runs on Google AUTO ADS (AdSense → Ads → By site).
+  // Auto ads need only the loader below — no slots, no <ins> tags. Google
+  // chooses where ads go and adds its own "Ads by Google" label.
+  autoAds: true
 };
 
 const NAV = [
@@ -1014,24 +1005,6 @@ function galleryTile(item, extraClass = '') {
 \t\t\t\t\t\t<img src="${item.img}" alt="${item.alt}" loading="lazy" width="800" height="600">
 \t\t\t\t\t\t<span class="cap">${item.cap}</span>
 \t\t\t\t\t</a>`;
-}
-
-/* Google AdSense display unit. Only render this where the surrounding copy is
-   substantial (AdSense policy: no ads on thin or navigational-only pages).
-   `label` is the visible "Advertisement" cue — required for EEA/UK disclosure. */
-function adSlot(name, { label = 'Advertisement', format = 'auto' } = {}) {
-  const slot = ADSENSE.slots[name];
-  if (!ADSENSE.isLiveSlot(slot)) {
-    /* No real slot ID configured yet — emit a note instead of a broken tag. */
-    return `\t<!-- AdSense ${name} unit: set ADSENSE.slots.${name} in tools/build.js to a live slot ID -->`;
-  }
-  return `
-\t<div class="ad-slot" aria-label="${label}">
-\t\t<span class="ad-label">${label}</span>
-\t\t<ins class="adsbygoogle gth-ad" data-ad-client="${ADSENSE.client}" data-ad-slot="${slot}"
-\t\t\tdata-ad-format="${format}" data-full-width-responsive="true"></ins>
-\t\t<script>(window.adsbygoogle = window.adsbygoogle || []).push({});</script>
-\t</div>`;
 }
 
 function writePage(file, html) {
@@ -3281,11 +3254,7 @@ ${footer()}`;
   writePage('blog.html', html);
 
   POSTS.forEach((post) => {
-    const rawBody = ARTICLE_BODIES[post.slug] || '<p>' + post.excerpt + '</p>';
-    /* Place one in-article unit mid-article: after the third top-level block. */
-    const blocks = rawBody.split('\n');
-    const mid = Math.max(1, Math.floor(blocks.length * 0.55));
-    const body = [blocks.slice(0, mid).join('\n'), adSlot('inArticle'), blocks.slice(mid).join('\n')].join('\n');
+    const body = ARTICLE_BODIES[post.slug] || '<p>' + post.excerpt + '</p>';
     const more = POSTS.filter((p) => p.slug !== post.slug)
       .map(
         (p) => `
@@ -3379,8 +3348,6 @@ ${more}
 \t\t\t</div>
 \t\t</div>
 \t</section>
-
-${adSlot('inFeed')}
 
 \t</main>
 ${footer()}`;
@@ -3591,7 +3558,9 @@ function buildPrivacy() {
       id: 'advertising',
       h: 'Advertising and Google AdSense',
       body: `<p>We show advertising through <strong>Google AdSense</strong> (publisher ID
-        <code>${ADSENSE.client}</code>) to help cover the cost of running this site.</p>
+        <code>${ADSENSE.client}</code>) using <strong>Auto ads</strong>, to help cover the cost of
+        running this site. With Auto ads, Google chooses where an ad appears on a page and labels it
+        “Ads by Google”; we do not place ads in fixed positions ourselves.</p>
         <ul>
           <li>Third-party vendors, including Google, use cookies to serve ads based on your prior visits to
             this website or other websites.</li>

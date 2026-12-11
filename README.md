@@ -138,7 +138,7 @@ The site is connected to Google AdSense, publisher `ca-pub-9117572925263537`.
 - **`ADSENSE` in `tools/build.js`** is the only place the publisher ID is set. It feeds:
   - `<meta name="google-adsense-account">` and the `window.GTH_ADSENSE` config on every page,
   - `ads.txt` (`google.com, pub-9117572925263537, DIRECT, f08c47fec0942fa0`),
-  - the ad-slot renderer. Don't hand-edit generated HTML — the next build overwrites it.
+  - the consent-gated loader. Don't hand-edit generated HTML — the next build overwrites it.
 - **`js/gth-consent.js`** is the site's own consent layer (Google Consent Mode v2). It:
   - sets `ad_storage`, `ad_user_data`, `ad_personalization` and `analytics_storage` to **denied**
     before anything else runs,
@@ -152,21 +152,24 @@ The site is connected to Google AdSense, publisher `ca-pub-9117572925263537`.
   cookie disclosure, Google's opt-out links, and the consent controls. It is in the nav, the footer
   and the sitemap.
 
-### Ad units
+### Ad units — Auto ads
 
-No ad unit is hard-coded into page templates by hand. `adSlot()` in `tools/build.js` emits a
-labelled unit, and it is placed where AdSense expects ads — inside substantial content, never on
-navigational-only screens:
+The site uses **Google Auto ads** (AdSense → Ads → By site). That means:
 
-| Slot key | Where it appears |
-| --- | --- |
-| `ADSENSE.slots.inArticle` | mid-article on the three Journal posts |
-| `ADSENSE.slots.inFeed` | below "More from the journal" on each Journal post |
+- There are **no manual ad units in the HTML** — no `<ins class="adsbygoogle">` tags, no slot IDs to
+  configure. The only AdSense code on the page is the loader, and it is injected by
+  `js/gth-consent.js` after the visitor accepts.
+- Google decides where ads go on each page, inserts them, and adds its own **“Ads by Google” label**,
+  which satisfies the ad-labelling requirement for EEA/UK visitors.
+- Layout protection lives in `css/gth-theme.css` under *AdSense Auto ads* — injected units are capped
+  at `max-width: 100%` so they can never cause a horizontal scrollbar on a phone. Nothing else is
+  styled, so Google's own formats (in-page, anchor, vignette, side rail) render as designed.
+- Auto ads respects Consent Mode: with advertising consent denied, the loader is never injected, so
+  no ads and no ad cookies.
 
-`ADSENSE.slots` ships with placeholder values (`0000000001`, `0000000002`). **Replace them with the
-real 10-digit slot IDs from AdSense → Ads → By ad unit.** Until you do, the build emits an HTML
-comment instead of a broken `<ins>` tag, so no dead ad requests are made. Auto ads (AdSense →
-Ads → By site) can then fill the rest.
+If you ever want a fixed unit in a specific place (e.g. under a Journal article), add it by hand in
+`tools/build.js` as an `<ins>` block with a real slot ID — but with Auto ads on, that is usually
+unnecessary, and Auto ads will keep filling the rest of the page.
 
 ### Before ads actually serve
 
@@ -174,7 +177,8 @@ Ads → By site) can then fill the rest.
 2. **Confirm `ads.txt`** — visit `https://www.grandtokyuhotels.com/ads.txt`; AdSense → Sites →
    `ads.txt` status should read *Authorized*. One `google.com` DIRECT line is what a standard
    AdSense account needs.
-3. **Add real slot IDs** to `ADSENSE.slots` (above) if you want the in-article/in-feed units.
+3. **Turn Auto ads on** in AdSense → **Ads → By site → Edit** (this is the switch that actually
+   makes ads appear; the code is already deployed and waiting).
 4. **Deploy from `main`** — only `main` is public.
 5. **EEA/UK/Swiss consent.** Google requires a **Google-certified CMP** for AdSense traffic from
    these regions. The in-repo consent layer is Consent Mode v2-native and blocks ads until an

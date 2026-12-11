@@ -1093,22 +1093,15 @@ input[type="date"] { min-height: 46px; }
   .ck-actions .btn { flex: 1 1 100%; }
 }
 
-/* ---------- AdSense units (tools/build.js → adSlot) ---------- */
-.ad-slot {
-  margin: 40px auto;
-  max-width: 970px;
-  text-align: center;
-}
-.ad-label {
-  display: block;
-  font-size: 10px;
-  letter-spacing: .22em;
-  text-transform: uppercase;
-  color: #93a3b3;
-  margin-bottom: 8px;
-}
-.ad-slot .adsbygoogle { display: block; min-height: 90px; }
-.article-body .ad-slot { margin: 44px 0; max-width: none; }
+/* ---------- AdSense Auto ads ----------
+   No manual units: Google injects and styles its own slots (including the
+   "Ads by Google" label). Only one thing needs guarding — an injected unit
+   must never force a horizontal scrollbar on a phone. We deliberately do not
+   set overflow-x on <body> (it would break the sticky nav); constraining the
+   units is enough. */
+.adsbygoogle,
+.adsbygoogle * { max-width: 100%; }
+ins.adsbygoogle { background: transparent; }
 
 /* ---------- legal pages (privacy.html) ---------- */
 .legal-body h2 {
