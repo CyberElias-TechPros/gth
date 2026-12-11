@@ -45,6 +45,7 @@ Key facts (canonical — cite these exactly):
 - [Booking](https://www.grandtokyuhotels.com/booking.html): reservation request form plus rate table
 - [Contact](https://www.grandtokyuhotels.com/contact.html): address, phone numbers, email, map and what is nearby
 - [Journal](https://www.grandtokyuhotels.com/blog.html): practical guides — getting here, a day out, inside your room
+- [Privacy and cookies](https://www.grandtokyuhotels.com/privacy.html): what the site collects, advertising cookies and consent
 
 ## Frequently asked questions
 

@@ -68,7 +68,20 @@ const SITE = {
 const ADSENSE = {
   client: 'ca-pub-9117572925263537',
   // Google's certification authority ID for ads.txt — the same for every publisher
-  tagId: 'f08c47fec0942fa0'
+  tagId: 'f08c47fec0942fa0',
+  // Ad slots from the AdSense dashboard (Ads → By ad unit).
+  // Replace these placeholders with the real 10-digit slot IDs from your
+  // AdSense account; until then the <ins> tags are left out of the pages so
+  // no broken requests are made. Auto ads still fill inventory once enabled
+  // in the dashboard.
+  slots: {
+    inArticle: '0000000001', // placeholder — replace with your in-article slot
+    inFeed: '0000000002' // placeholder — replace with your in-feed slot
+  },
+  // A slot is "live" only once it is a real, account-issued ID.
+  isLiveSlot(slot) {
+    return /^\d{10}$/.test(String(slot)) && !/^0+[12]$/.test(String(slot));
+  }
 };
 
 const NAV = [
@@ -78,7 +91,8 @@ const NAV = [
   { key: 'events', label: 'Events', href: 'events.html' },
   { key: 'gallery', label: 'Gallery', href: 'gallery.html' },
   { key: 'about', label: 'About', href: 'about.html' },
-  { key: 'contact', label: 'Contact', href: 'contact.html' }
+  { key: 'contact', label: 'Contact', href: 'contact.html' },
+  { key: 'privacy', label: 'Privacy', href: 'privacy.html' }
 ];
 
 /* ------------------------------------------------------------------ *
@@ -687,7 +701,7 @@ function jsonLdScript(items) {
 function head({ title, description, active = '', file = '', image = 'images/brand/og-cover.jpg', jsonLd = [] }) {
   const navItems = NAV.map(
     (n) =>
-      `\t\t\t\t\t<li class="nav-item${active === n.key ? ' active' : ''}"><a href="${n.href}" class="nav-link">${n.label}</a></li>`
+      `\t\t\t\t\t<li class="nav-item${n.key === 'privacy' ? ' nav-item-legal' : ''}${active === n.key ? ' active' : ''}"><a href="${n.href}" class="nav-link">${n.label}</a></li>`
   ).join('\n');
 
   const canonical = !file || file === 'index.html' ? SITE.base : abs(file);
@@ -708,7 +722,13 @@ function head({ title, description, active = '', file = '', image = 'images/bran
 \t<link rel="canonical" href="${canonical}">
 
 \t<meta name="google-adsense-account" content="${ADSENSE.client}">
-\t<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE.client}" crossorigin="anonymous"></script>
+\t<link rel="preconnect" href="https://pagead2.googlesyndication.com" crossorigin>
+\t<script>
+\t\twindow.GTH_ADSENSE = { client: '${ADSENSE.client}', src: 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE.client}' };
+\t</script>
+\t<!-- AdSense itself is loaded by js/gth-consent.js, after the visitor consents
+\t     (Google Consent Mode v2). See README → Advertising (AdSense). -->
+\t<script src="js/gth-consent.js"></script>
 
 \t<meta property="og:site_name" content="${SITE.name}">
 \t<meta property="og:locale" content="en_NG">
@@ -850,14 +870,27 @@ function footer() {
 \t\t\t</div>
 \t\t\t<div class="row border-top-gold pt-4">
 \t\t\t\t<div class="col-md-12 text-center">
+\t\t\t\t\t<p class="footer-legal-links mb-2">
+\t\t\t\t\t\t<a href="privacy.html">Privacy &amp; cookies</a>
+\t\t\t\t\t\t<span aria-hidden="true">&middot;</span>
+\t\t\t\t\t\t<button type="button" class="ck-settings-btn" data-consent="settings">Cookie settings</button>
+\t\t\t\t\t\t<span aria-hidden="true">&middot;</span>
+\t\t\t\t\t\t<a href="about.html">About</a>
+\t\t\t\t\t\t<span aria-hidden="true">&middot;</span>
+\t\t\t\t\t\t<a href="contact.html">Contact</a>
+\t\t\t\t\t</p>
 \t\t\t\t\t<p class="small mb-2">
 \t\t\t\t\t\t&copy; <span id="year">${new Date().getFullYear()}</span> ${SITE.name}, 273/274 Aba Road, Port Harcourt.
 \t\t\t\t\t\tBuilt on the <a href="https://colorlib.com" target="_blank" rel="noopener">Colorlib</a> Harborlights
 \t\t\t\t\t\ttemplate (CC BY 3.0).
 \t\t\t\t\t</p>
-\t\t\t\t\t<p class="disclaimer small mb-0">
+\t\t\t\t\t<p class="disclaimer small mb-2">
 \t\t\t\t\t\tPhotography is the hotel’s own. Rates are published starting prices, not live availability —
 \t\t\t\t\t\tplease confirm dates and prices with the reservations desk on ${SITE.phone}.
+\t\t\t\t\t</p>
+\t\t\t\t\t<p class="ad-disclosure mb-0">
+\t\t\t\t\t\tThis site shows advertising served by Google AdSense. Ads are labelled and load only after you
+\t\t\t\t\t\taccept advertising cookies — see <a href="privacy.html">Privacy &amp; cookies</a>.
 \t\t\t\t\t</p>
 \t\t\t\t</div>
 \t\t\t</div>
@@ -981,6 +1014,24 @@ function galleryTile(item, extraClass = '') {
 \t\t\t\t\t\t<img src="${item.img}" alt="${item.alt}" loading="lazy" width="800" height="600">
 \t\t\t\t\t\t<span class="cap">${item.cap}</span>
 \t\t\t\t\t</a>`;
+}
+
+/* Google AdSense display unit. Only render this where the surrounding copy is
+   substantial (AdSense policy: no ads on thin or navigational-only pages).
+   `label` is the visible "Advertisement" cue — required for EEA/UK disclosure. */
+function adSlot(name, { label = 'Advertisement', format = 'auto' } = {}) {
+  const slot = ADSENSE.slots[name];
+  if (!ADSENSE.isLiveSlot(slot)) {
+    /* No real slot ID configured yet — emit a note instead of a broken tag. */
+    return `\t<!-- AdSense ${name} unit: set ADSENSE.slots.${name} in tools/build.js to a live slot ID -->`;
+  }
+  return `
+\t<div class="ad-slot" aria-label="${label}">
+\t\t<span class="ad-label">${label}</span>
+\t\t<ins class="adsbygoogle gth-ad" data-ad-client="${ADSENSE.client}" data-ad-slot="${slot}"
+\t\t\tdata-ad-format="${format}" data-full-width-responsive="true"></ins>
+\t\t<script>(window.adsbygoogle = window.adsbygoogle || []).push({});</script>
+\t</div>`;
 }
 
 function writePage(file, html) {
@@ -3230,7 +3281,11 @@ ${footer()}`;
   writePage('blog.html', html);
 
   POSTS.forEach((post) => {
-    const body = ARTICLE_BODIES[post.slug] || '<p>' + post.excerpt + '</p>';
+    const rawBody = ARTICLE_BODIES[post.slug] || '<p>' + post.excerpt + '</p>';
+    /* Place one in-article unit mid-article: after the third top-level block. */
+    const blocks = rawBody.split('\n');
+    const mid = Math.max(1, Math.floor(blocks.length * 0.55));
+    const body = [blocks.slice(0, mid).join('\n'), adSlot('inArticle'), blocks.slice(mid).join('\n')].join('\n');
     const more = POSTS.filter((p) => p.slug !== post.slug)
       .map(
         (p) => `
@@ -3325,6 +3380,8 @@ ${more}
 \t\t</div>
 \t</section>
 
+${adSlot('inFeed')}
+
 \t</main>
 ${footer()}`;
 
@@ -3388,6 +3445,7 @@ ${roomLines}
 - [Booking](${abs('booking.html')}): reservation request form plus rate table
 - [Contact](${abs('contact.html')}): address, phone numbers, email, map and what is nearby
 - [Journal](${abs('blog.html')}): practical guides — getting here, a day out, inside your room
+- [Privacy and cookies](${abs('privacy.html')}): what the site collects, advertising cookies and consent
 
 ## Frequently asked questions
 
@@ -3498,6 +3556,197 @@ Last updated: ${new Date().toISOString().slice(0, 10)}
 }
 
 /* ------------------------------------------------------------------ *
+ *  PRIVACY
+ * ------------------------------------------------------------------ */
+function buildPrivacy() {
+  const updated = new Date().toISOString().slice(0, 10);
+
+  const sections = [
+    {
+      id: 'who-we-are',
+      h: 'Who we are',
+      body: `<p>${SITE.name} (the “hotel”, “we”) operates this website at
+        <a href="${SITE.base}">${SITE.base.replace(/^https?:\/\//, '')}</a>. The hotel is at
+        ${SITE.address}, and is the data controller for the information described here.
+        You can reach us on <a href="${SITE.phoneHref}">${SITE.phone}</a> or
+        <a href="mailto:${SITE.email}">${SITE.email}</a>.</p>`
+    },
+    {
+      id: 'what-we-collect',
+      h: 'What we collect, and when',
+      body: `<p>This is a static website: there is no login, no booking engine and no database behind it.
+        We only handle data in these situations:</p>
+        <ul>
+          <li><strong>Enquiry and booking forms.</strong> The forms on the booking, events and contact pages
+            do not send anything to a server. They assemble your message in the browser and hand it to
+            WhatsApp or your own email app — so the details travel through those services, under their
+            privacy policies, and land with our reservations desk. We use them only to answer you.</li>
+          <li><strong>Advertising cookies.</strong> Google AdSense, our advertising partner, may set cookies
+            and read device identifiers when you accept advertising cookies. See below.</li>
+          <li><strong>Standard server logs.</strong> Our hosting provider records ordinary technical logs
+            (IP address, browser, page requested, time) for security and to keep the site online.</li>
+        </ul>`
+    },
+    {
+      id: 'advertising',
+      h: 'Advertising and Google AdSense',
+      body: `<p>We show advertising through <strong>Google AdSense</strong> (publisher ID
+        <code>${ADSENSE.client}</code>) to help cover the cost of running this site.</p>
+        <ul>
+          <li>Third-party vendors, including Google, use cookies to serve ads based on your prior visits to
+            this website or other websites.</li>
+          <li>Google’s use of advertising cookies enables it and its partners to serve ads to you based on
+            your visit to this site and/or other sites on the internet.</li>
+          <li>You may opt out of personalised advertising by visiting
+            <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener">Google Ads Settings</a>,
+            or opt out of a third-party vendor’s use of cookies for personalised advertising at
+            <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener">aboutads.info/choices</a>.</li>
+          <li>Google explains how it uses information from partner sites at
+            <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">policies.google.com/technologies/partner-sites</a>.</li>
+        </ul>
+        <p>You can read more about how Google uses cookies in advertising in
+          <a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener">Google’s advertising policies</a>.</p>`
+    },
+    {
+      id: 'consent',
+      h: 'Your consent, and how to change it',
+      body: `<p>Advertising cookies are <strong>off until you accept them</strong>. We use Google Consent
+        Mode v2: until you choose, all advertising and analytics storage signals are set to
+        <em>denied</em>, and the AdSense library is not loaded at all. If you reject, it is never loaded
+        and you see no ads. Either way the site works normally.</p>
+        <p>To change your choice at any time, use <strong>Cookie settings</strong> in the footer of any
+          page, or the button below.</p>
+        <p><button type="button" class="btn btn-primary rounded-pill px-4" data-consent="settings">Open cookie settings</button></p>
+        <p class="small">Your choice is stored in your browser’s local storage under the key
+          <code>gth-consent-v1</code>. Clearing site data in your browser resets it.</p>`
+    },
+    {
+      id: 'cookies',
+      h: 'Cookies and similar technologies',
+      body: `<table class="table facts-table">
+          <caption class="sr-only">Cookies and storage used on this site</caption>
+          <thead><tr><th scope="col">Name / provider</th><th scope="col">Purpose</th><th scope="col">Set when</th></tr></thead>
+          <tbody>
+            <tr><td><code>gth-consent-v1</code> (this site)</td><td>Remembers your cookie choice</td><td>When you accept or reject</td></tr>
+            <tr><td>Google AdSense / DoubleClick (<code>IDE</code>, <code>test_cookie</code>, <code>__gads</code>, <code>__gpi</code>, <code>_gcl_*</code>)</td><td>Serve and measure ads, limit repeat impressions, detect fraud</td><td>Only after you accept advertising cookies</td></tr>
+            <tr><td>Google Fonts</td><td>Loads the website’s typefaces; Google may log the request</td><td>On every page load</td></tr>
+            <tr><td>OpenStreetMap embeds</td><td>Shows the map on the about and contact pages</td><td>When a page with a map loads</td></tr>
+          </tbody>
+        </table>
+        <p>We do not run our own analytics or marketing pixels.</p>`
+    },
+    {
+      id: 'sharing',
+      h: 'Who we share data with',
+      body: `<p>We do not sell personal data. It is shared only with the services that make the site work:
+        our hosting provider, Google (AdSense, Fonts), OpenStreetMap (map embeds), and WhatsApp or your
+        email provider when you choose to send us an enquiry through a form. Some of these providers
+        process data outside Nigeria, including in the United States and the European Union.</p>`
+    },
+    {
+      id: 'rights',
+      h: 'Your rights',
+      body: `<p>Depending on where you live — including under the Nigeria Data Protection Act 2023, and the
+        GDPR for visitors in the EU, UK and Switzerland — you may have the right to access, correct,
+        delete, restrict or object to how your personal data is used, and to withdraw consent at any
+        time. To exercise any of these, contact us on <a href="${SITE.phoneHref}">${SITE.phone}</a> or
+        <a href="mailto:${SITE.email}">${SITE.email}</a> and we will respond within the time the law
+        allows. You may also complain to the Nigeria Data Protection Commission
+        (<a href="https://ndpc.gov.ng" target="_blank" rel="noopener">ndpc.gov.ng</a>) or your local
+        supervisory authority.</p>`
+    },
+    {
+      id: 'children',
+      h: 'Children',
+      body: `<p>This site is aimed at adults booking travel. We do not knowingly collect personal data
+        from children under 13.</p>`
+    },
+    {
+      id: 'changes',
+      h: 'Changes to this policy',
+      body: `<p>We may update this policy as the site or the law changes. The date below shows when it was
+        last revised. Material changes will be flagged on this page.</p>
+        <p class="small text-muted">Last updated: ${updated}.</p>`
+    }
+  ];
+
+  const toc = sections
+    .map((s2) => `\t\t\t\t\t<li><a href="#${s2.id}">${s2.h}</a></li>`)
+    .join('\n');
+
+  const body = sections
+    .map(
+      (s2) => `
+\t\t\t<section class="legal-section" id="${s2.id}">
+\t\t\t\t<h2>${s2.h}</h2>
+${s2.body
+  .split('\n')
+  .map((l) => '\t\t\t\t' + l.trim())
+  .join('\n')}
+\t\t\t</section>`
+    )
+    .join('\n');
+
+  const html = `${head({
+    title: 'Privacy & cookies',
+    description:
+      'How Grand Tokyu Hotel handles personal data on this website: enquiry forms, hosting logs, Google AdSense advertising cookies, and your choices — including how to change your consent.',
+    active: 'privacy',
+    file: 'privacy.html',
+    image: IMG('exterior-forecourt'),
+    jsonLd: [
+      {
+        '@type': 'WebPage',
+        '@id': abs('privacy.html#page'),
+        name: 'Privacy & cookies',
+        url: abs('privacy.html'),
+        inLanguage: 'en-NG',
+        isPartOf: { '@id': WEBSITE_ID },
+        about: { '@id': HOTEL_ID },
+        dateModified: updated
+      },
+      breadcrumbLd([
+        { label: 'Home', href: 'index.html' },
+        { label: 'Privacy & cookies', href: 'privacy.html' }
+      ])
+    ]
+  })}
+
+\t<main id="main">
+
+${pageHero({
+    image: IMG('exterior-forecourt'),
+    imageAlt: PHOTO.forecourt.alt,
+    crumbs: [{ label: 'Home', href: 'index.html' }, { label: 'Privacy & cookies' }],
+    title: 'Privacy &amp; cookies',
+    subtitle: 'What this site collects, what it does not, and the choice you have over advertising.'
+  })}
+
+\t<section class="ftco-section">
+\t\t<div class="container">
+\t\t\t<div class="row">
+\t\t\t\t<div class="col-lg-4 order-lg-2 mb-4 mb-lg-0">
+\t\t\t\t\t<div class="note-card ftco-animate">
+\t\t\t\t\t\t<h2 class="h5">On this page</h2>
+\t\t\t\t\t\t<ol class="legal-toc list-unstyled mb-0">
+${toc}
+\t\t\t\t\t\t</ol>
+\t\t\t\t\t</div>
+\t\t\t\t</div>
+\t\t\t\t<div class="col-lg-8 order-lg-1 legal-body">
+${body}
+\t\t\t\t</div>
+\t\t\t</div>
+\t\t</div>
+\t</section>
+
+\t</main>
+${footer()}`;
+
+  writePage('privacy.html', html);
+}
+
+/* ------------------------------------------------------------------ *
  *  BUILD
  * ------------------------------------------------------------------ */
 console.log('Building Grand Tokyu Hotel site…');
@@ -3510,6 +3759,7 @@ buildAbout();
 buildBooking();
 buildContact();
 buildBlog();
+buildPrivacy();
 buildMachineFiles();
 
 /* sitemap + robots */
@@ -3571,7 +3821,22 @@ fs.writeFileSync(path.join(ROOT, 'robots.txt'), robots);
 
 /* ads.txt — authorises Google AdSense to sell ad space on this domain.
    The publisher ID is the AdSense client ID without its "ca-" prefix. */
-const adsTxt = `google.com, ${ADSENSE.client.replace(/^ca-/, '')}, DIRECT, ${ADSENSE.tagId}\n`;
+/* Guard: js/gth-consent.js carries the same publisher ID as a fallback so the
+   consent layer still works if the inline config is ever missing. Fail loudly
+   if the two drift apart. */
+const consentJs = fs.readFileSync(path.join(ROOT, 'js', 'gth-consent.js'), 'utf8');
+if (!consentJs.includes(ADSENSE.client)) {
+  throw new Error(
+    `js/gth-consent.js must contain the AdSense client id ${ADSENSE.client} (DEFAULT_CLIENT) — update it to match ADSENSE.client in tools/build.js.`
+  );
+}
+
+const adsTxt = [
+  '# ads.txt — authorises Google to sell ad space on this domain (IAB spec).',
+  `# Publisher: ${SITE.name}. Generated by tools/build.js — do not hand-edit.`,
+  `google.com, ${ADSENSE.client.replace(/^ca-/, '')}, DIRECT, ${ADSENSE.tagId}`,
+  ''
+].join('\n');
 fs.writeFileSync(path.join(ROOT, 'ads.txt'), adsTxt);
 console.log('  ✓ sitemap.xml, robots.txt, ads.txt');
 
