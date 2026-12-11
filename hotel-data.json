@@ -251,6 +251,10 @@
     {
       "label": "Contact",
       "url": "https://www.grandtokyuhotels.com/contact.html"
+    },
+    {
+      "label": "Privacy",
+      "url": "https://www.grandtokyuhotels.com/privacy.html"
     }
   ],
   "photographs": [
@@ -568,5 +572,5 @@
     }
   ],
   "llms": "https://www.grandtokyuhotels.com/llms.txt",
-  "updated": "2026-11-24"
+  "updated": "2026-12-11"
 }

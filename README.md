@@ -131,20 +131,70 @@ need server-side capture.
 
 ## Advertising (Google AdSense)
 
-The site is connected to Google AdSense, publisher `ca-pub-1270179436380403`:
+The site is connected to Google AdSense, publisher `ca-pub-9117572925263537`.
 
-- Every page's `<head>` carries the `google-adsense-account` meta tag and the `adsbygoogle.js`
-  loader.
-- `ads.txt` at the site root authorises Google to sell ad space on the domain:
-  `google.com, pub-1270179436380403, DIRECT, f08c47fec0942fa0`.
-- The publisher ID is set once, in `ADSENSE` near the top of `tools/build.js`. To change it, edit it
-  there and run `node tools/build.js` — don't hand-edit the generated HTML or `ads.txt`, the next
-  build overwrites them.
-- No ad units are hard-coded in the pages. Once AdSense approves the site, switch on Auto ads (or
-  create ad units) from the AdSense dashboard.
-- AdSense sets third-party advertising cookies. Google requires a privacy policy that discloses
-  this, and a Google-certified consent message for visitors from the EEA, UK and Switzerland
-  (AdSense → Privacy & messaging).
+### Where the code lives
+
+- **`ADSENSE` in `tools/build.js`** is the only place the publisher ID is set. It feeds:
+  - `<meta name="google-adsense-account">` and the `window.GTH_ADSENSE` config on every page,
+  - `ads.txt` (`google.com, pub-9117572925263537, DIRECT, f08c47fec0942fa0`),
+  - the consent-gated loader. Don't hand-edit generated HTML — the next build overwrites it.
+- **`js/gth-consent.js`** is the site's own consent layer (Google Consent Mode v2). It:
+  - sets `ad_storage`, `ad_user_data`, `ad_personalization` and `analytics_storage` to **denied**
+    before anything else runs,
+  - shows the cookie banner ("Accept ads" / "Reject"),
+  - loads `adsbygoogle.js` **only after an accept** — a reject means no ads and no ad cookies,
+  - remembers the choice in `localStorage` (`gth-consent-v1`) and exposes
+    `window.gthConsent.open()` for the **Cookie settings** button in the footer.
+  - It carries the publisher ID as `DEFAULT_CLIENT`; the build **fails** if it drifts from
+    `ADSENSE.client`.
+- **`privacy.html`** (generated) is the privacy & cookies policy: what is collected, the AdSense
+  cookie disclosure, Google's opt-out links, and the consent controls. It is in the nav, the footer
+  and the sitemap.
+
+### Ad units — Auto ads
+
+The site uses **Google Auto ads** (AdSense → Ads → By site). That means:
+
+- There are **no manual ad units in the HTML** — no `<ins class="adsbygoogle">` tags, no slot IDs to
+  configure. The only AdSense code on the page is the loader, and it is injected by
+  `js/gth-consent.js` after the visitor accepts.
+- Google decides where ads go on each page, inserts them, and adds its own **“Ads by Google” label**,
+  which satisfies the ad-labelling requirement for EEA/UK visitors.
+- Layout protection lives in `css/gth-theme.css` under *AdSense Auto ads* — injected units are capped
+  at `max-width: 100%` so they can never cause a horizontal scrollbar on a phone. Nothing else is
+  styled, so Google's own formats (in-page, anchor, vignette, side rail) render as designed.
+- Auto ads respects Consent Mode: with advertising consent denied, the loader is never injected, so
+  no ads and no ad cookies.
+
+If you ever want a fixed unit in a specific place (e.g. under a Journal article), add it by hand in
+`tools/build.js` as an `<ins>` block with a real slot ID — but with Auto ads on, that is usually
+unnecessary, and Auto ads will keep filling the rest of the page.
+
+### Before ads actually serve
+
+1. **Verify the domain** in AdSense (Sites) and in Google Search Console — `www.grandtokyuhotels.com`.
+2. **Confirm `ads.txt`** — visit `https://www.grandtokyuhotels.com/ads.txt`; AdSense → Sites →
+   `ads.txt` status should read *Authorized*. One `google.com` DIRECT line is what a standard
+   AdSense account needs.
+3. **Turn Auto ads on** in AdSense → **Ads → By site → Edit** (this is the switch that actually
+   makes ads appear; the code is already deployed and waiting).
+4. **Deploy from `main`** — only `main` is public.
+5. **EEA/UK/Swiss consent.** Google requires a **Google-certified CMP** for AdSense traffic from
+   these regions. The in-repo consent layer is Consent Mode v2-native and blocks ads until an
+   accept, but it is *not* Google-certified. Recommended: turn on Google's own consent message in
+   AdSense → **Privacy & messaging** → GDPR message, which will take over consent handling; the
+   local banner then only matters if that message is not shown. Keeping both is safe — the local
+   script never loads AdSense without a local accept.
+6. **Privacy policy** — already published at `/privacy.html`; keep it updated if you add other
+   trackers, booking integrations or a real backend.
+
+### Anything else?
+
+- No third-party analytics or marketing pixels are installed.
+- Forms do not submit to a server; they hand off to WhatsApp or the visitor's email app.
+- AdSense policy: no ads on pages that are purely navigational or have no publisher content — the
+  unit placement above respects that (only Journal articles carry units).
 
 ## Licence / attribution
 
