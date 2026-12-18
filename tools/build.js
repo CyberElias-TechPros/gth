@@ -713,13 +713,7 @@ function head({ title, description, active = '', file = '', image = 'images/bran
 \t<link rel="canonical" href="${canonical}">
 
 \t<meta name="google-adsense-account" content="${ADSENSE.client}">
-\t<link rel="preconnect" href="https://pagead2.googlesyndication.com" crossorigin>
-\t<script>
-\t\twindow.GTH_ADSENSE = { client: '${ADSENSE.client}', src: 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE.client}' };
-\t</script>
-\t<!-- AdSense itself is loaded by js/gth-consent.js, after the visitor consents
-\t     (Google Consent Mode v2). See README → Advertising (AdSense). -->
-\t<script src="js/gth-consent.js"></script>
+\t<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE.client}" crossorigin="anonymous"></script>
 
 \t<meta property="og:site_name" content="${SITE.name}">
 \t<meta property="og:locale" content="en_NG">
@@ -864,8 +858,6 @@ function footer() {
 \t\t\t\t\t<p class="footer-legal-links mb-2">
 \t\t\t\t\t\t<a href="privacy.html">Privacy &amp; cookies</a>
 \t\t\t\t\t\t<span aria-hidden="true">&middot;</span>
-\t\t\t\t\t\t<button type="button" class="ck-settings-btn" data-consent="settings">Cookie settings</button>
-\t\t\t\t\t\t<span aria-hidden="true">&middot;</span>
 \t\t\t\t\t\t<a href="about.html">About</a>
 \t\t\t\t\t\t<span aria-hidden="true">&middot;</span>
 \t\t\t\t\t\t<a href="contact.html">Contact</a>
@@ -880,8 +872,7 @@ function footer() {
 \t\t\t\t\t\tplease confirm dates and prices with the reservations desk on ${SITE.phone}.
 \t\t\t\t\t</p>
 \t\t\t\t\t<p class="ad-disclosure mb-0">
-\t\t\t\t\t\tThis site shows advertising served by Google AdSense. Ads are labelled and load only after you
-\t\t\t\t\t\taccept advertising cookies — see <a href="privacy.html">Privacy &amp; cookies</a>.
+\t\t\t\t\t\tThis site uses Google AdSense. Find out <a href="privacy.html#advertising">how advertising cookies are used</a>.
 \t\t\t\t\t</p>
 \t\t\t\t</div>
 \t\t\t</div>
@@ -3412,7 +3403,7 @@ ${roomLines}
 - [Booking](${abs('booking.html')}): reservation request form plus rate table
 - [Contact](${abs('contact.html')}): address, phone numbers, email, map and what is nearby
 - [Journal](${abs('blog.html')}): practical guides — getting here, a day out, inside your room
-- [Privacy and cookies](${abs('privacy.html')}): what the site collects, advertising cookies and consent
+- [Privacy and cookies](${abs('privacy.html')}): what the site collects, advertising cookies and opt-out options
 
 ## Frequently asked questions
 
@@ -3549,7 +3540,7 @@ function buildPrivacy() {
             WhatsApp or your own email app — so the details travel through those services, under their
             privacy policies, and land with our reservations desk. We use them only to answer you.</li>
           <li><strong>Advertising cookies.</strong> Google AdSense, our advertising partner, may set cookies
-            and read device identifiers when you accept advertising cookies. See below.</li>
+            and read device identifiers to serve and measure ads.</li>
           <li><strong>Standard server logs.</strong> Our hosting provider records ordinary technical logs
             (IP address, browser, page requested, time) for security and to keep the site online.</li>
         </ul>`
@@ -3561,6 +3552,7 @@ function buildPrivacy() {
         <code>${ADSENSE.client}</code>) using <strong>Auto ads</strong>, to help cover the cost of
         running this site. With Auto ads, Google chooses where an ad appears on a page and labels it
         “Ads by Google”; we do not place ads in fixed positions ourselves.</p>
+        <p>Depending on your region, Google may show a privacy message with choices about how your data is used for ads.</p>
         <ul>
           <li>Third-party vendors, including Google, use cookies to serve ads based on your prior visits to
             this website or other websites.</li>
@@ -3577,27 +3569,13 @@ function buildPrivacy() {
           <a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener">Google’s advertising policies</a>.</p>`
     },
     {
-      id: 'consent',
-      h: 'Your consent, and how to change it',
-      body: `<p>Advertising cookies are <strong>off until you accept them</strong>. We use Google Consent
-        Mode v2: until you choose, all advertising and analytics storage signals are set to
-        <em>denied</em>, and the AdSense library is not loaded at all. If you reject, it is never loaded
-        and you see no ads. Either way the site works normally.</p>
-        <p>To change your choice at any time, use <strong>Cookie settings</strong> in the footer of any
-          page, or the button below.</p>
-        <p><button type="button" class="btn btn-primary rounded-pill px-4" data-consent="settings">Open cookie settings</button></p>
-        <p class="small">Your choice is stored in your browser’s local storage under the key
-          <code>gth-consent-v1</code>. Clearing site data in your browser resets it.</p>`
-    },
-    {
       id: 'cookies',
       h: 'Cookies and similar technologies',
       body: `<table class="table facts-table">
           <caption class="sr-only">Cookies and storage used on this site</caption>
           <thead><tr><th scope="col">Name / provider</th><th scope="col">Purpose</th><th scope="col">Set when</th></tr></thead>
           <tbody>
-            <tr><td><code>gth-consent-v1</code> (this site)</td><td>Remembers your cookie choice</td><td>When you accept or reject</td></tr>
-            <tr><td>Google AdSense / DoubleClick (<code>IDE</code>, <code>test_cookie</code>, <code>__gads</code>, <code>__gpi</code>, <code>_gcl_*</code>)</td><td>Serve and measure ads, limit repeat impressions, detect fraud</td><td>Only after you accept advertising cookies</td></tr>
+            <tr><td>Google AdSense / DoubleClick (<code>IDE</code>, <code>test_cookie</code>, <code>__gads</code>, <code>__gpi</code>, <code>_gcl_*</code>)</td><td>Serve and measure ads, limit repeat impressions, detect fraud</td><td>May be set when Google’s ad services load, depending on your region and privacy settings</td></tr>
             <tr><td>Google Fonts</td><td>Loads the website’s typefaces; Google may log the request</td><td>On every page load</td></tr>
             <tr><td>OpenStreetMap embeds</td><td>Shows the map on the about and contact pages</td><td>When a page with a map loads</td></tr>
           </tbody>
@@ -3659,7 +3637,7 @@ ${s2.body
   const html = `${head({
     title: 'Privacy & cookies',
     description:
-      'How Grand Tokyu Hotel handles personal data on this website: enquiry forms, hosting logs, Google AdSense advertising cookies, and your choices — including how to change your consent.',
+      'How Grand Tokyu Hotel handles enquiry forms, hosting logs and Google AdSense advertising cookies, and how to opt out of personalised ads.',
     active: 'privacy',
     file: 'privacy.html',
     image: IMG('exterior-forecourt'),
@@ -3688,7 +3666,7 @@ ${pageHero({
     imageAlt: PHOTO.forecourt.alt,
     crumbs: [{ label: 'Home', href: 'index.html' }, { label: 'Privacy & cookies' }],
     title: 'Privacy &amp; cookies',
-    subtitle: 'What this site collects, what it does not, and the choice you have over advertising.'
+    subtitle: 'What this site collects, how advertising cookies are used, and your privacy choices.'
   })}
 
 \t<section class="ftco-section">
@@ -3790,16 +3768,6 @@ fs.writeFileSync(path.join(ROOT, 'robots.txt'), robots);
 
 /* ads.txt — authorises Google AdSense to sell ad space on this domain.
    The publisher ID is the AdSense client ID without its "ca-" prefix. */
-/* Guard: js/gth-consent.js carries the same publisher ID as a fallback so the
-   consent layer still works if the inline config is ever missing. Fail loudly
-   if the two drift apart. */
-const consentJs = fs.readFileSync(path.join(ROOT, 'js', 'gth-consent.js'), 'utf8');
-if (!consentJs.includes(ADSENSE.client)) {
-  throw new Error(
-    `js/gth-consent.js must contain the AdSense client id ${ADSENSE.client} (DEFAULT_CLIENT) — update it to match ADSENSE.client in tools/build.js.`
-  );
-}
-
 const adsTxt = [
   '# ads.txt — authorises Google to sell ad space on this domain (IAB spec).',
   `# Publisher: ${SITE.name}. Generated by tools/build.js — do not hand-edit.`,
